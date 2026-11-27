@@ -1,92 +1,93 @@
 # RevolveSwitch
 
-Швидке перемикання та виправлення розкладки клавіатури для Windows 11.
-*Fast keyboard layout switcher and wrong-layout text fixer for Windows 11 (`ghbdsn` → `привіт`).*
+**English** · [Українська](README.uk.md)
 
-> **Статус:** альфа (2.0, переписано з AutoIt на Rust). Стара версія 1.0 була написана на AutoIt.
+Fast keyboard layout switcher and wrong-layout text fixer for Windows 11 (`ghbdsn` → `привіт`).
 
-## Можливості
+> **Status:** alpha (2.0, rewritten from AutoIt in Rust). The old version 1.0 was written in AutoIt.
 
-- [x] Конвертація виділеного тексту в іншу розкладку за гарячою клавішею (типово **Pause**)
-- [x] Якщо нічого не виділено — конвертується слово перед курсором
-- [x] Повторне натискання повертає текст назад — увесь, навіть якщо це була виділена фраза
-- [x] Після конвертації розкладка перемикається на правильну
-- [x] Значок поточної мови в треї (EN / UA / …) на тлі прапора країни, чіткий на будь-якому масштабі. Прапори (≈ 45 країн) малюються кодом, без файлів зображень; для інших — кольоровий квадрат
-- [x] Будь-які встановлені розкладки (EN / UK / PL / DE …), без захардкоджених кодів
-- [x] Вміст буфера обміну зберігається і повертається після конвертації
-- [x] Вікно налаштувань: запис гарячої клавіші натисканням, автозапуск, підписи мов, програми-виключення
-- [x] Налаштування зберігаються в TOML і перечитуються автоматично
-- [x] Інтерфейс українською або англійською (типово — як у Windows)
-- [x] Світла й темна тема вікна налаштувань і меню трею (типово — як у Windows)
-- [x] Одиночні гарячі клавіші: тап Ctrl чи Shift (напр. **Right Ctrl**) або подвійний (**Double Shift**)
-- [x] Щойно набране слово конвертується без копіювання й без участі буфера обміну
-- [ ] Підписані релізи
+## Features
 
-Без DLL-ін'єкцій, без мережі. Хук клавіатури пам'ятає лише останнє набране слово, і лише в пам'яті: на диск натискання не записуються, а в полях паролів нічого не запам'ятовується. Exe ≈ 0,5 МБ, ≈ 11 МБ пам'яті.
+- [x] Converts the selected text to another layout with a hotkey (**Pause** by default)
+- [x] If nothing is selected, the word before the cursor is converted
+- [x] Pressing the hotkey again converts the text back — all of it, even a selected phrase
+- [x] After conversion the layout is switched to the right one
+- [x] Current language icon in the tray (EN / UA / …) on a country flag background, crisp at any scale. Flags (≈ 45 countries) are drawn in code, with no image files; other languages get a colored square
+- [x] Any installed layouts (EN / UK / PL / DE …), no hardcoded codes
+- [x] Clipboard contents are saved and restored after conversion
+- [x] Settings window: record a hotkey by pressing it, autostart, language labels, excluded programs
+- [x] Settings are stored in TOML and reloaded automatically
+- [x] Interface in English or Ukrainian (same as Windows by default)
+- [x] Light and dark theme for the settings window and the tray menu (same as Windows by default)
+- [x] Single-key hotkeys: a tap of Ctrl or Shift (e.g. **Right Ctrl**) or a double tap (**Double Shift**)
+- [x] A just-typed word is converted without copying and without touching the clipboard
+- [ ] Signed releases
 
-## Використання
+No DLL injection, no network. The keyboard hook remembers only the last typed word, and only in memory: keystrokes are never written to disk, and nothing is remembered in password fields. Exe ≈ 0.5 MB, ≈ 11 MB of memory.
 
-1. Запустіть `revolve-switch.exe` — у треї з'явиться значок мови. У Windows 11 нові значки потрапляють у приховану частину трею: перетягніть його на панель задач або ввімкніть у *Параметри → Персоналізація → Панель задач → Інші значки на панелі задач*.
-2. Набрали `ghbdsn` замість `привіт` — натисніть **Pause**: останнє слово буде виправлено, а розкладка перемкнеться. Щоб виправити кілька слів — спершу виділіть їх.
-3. Меню значка (правий клік): налаштування, автозапуск, вихід. Подвійний клік — відкрити налаштування.
+## Usage
 
-### Налаштування
+1. Run `revolve-switch.exe` — a language icon appears in the tray. Windows 11 puts new icons into the hidden part of the tray: drag it onto the taskbar or turn it on in *Settings → Personalization → Taskbar → Other system tray icons*.
+2. Typed `ghbdsn` instead of `привіт`? Press **Pause**: the last word is fixed and the layout is switched. To fix several words, select them first.
+3. Icon menu (right click): settings, autostart, exit. Double click opens the settings.
 
-Вікно налаштувань відкривається з меню значка або подвійним кліком по ньому:
+### Settings
 
-- **Гаряча клавіша** — клацніть у полі й натисніть потрібне поєднання. Літери, пробіл, Enter тощо приймаються лише з Ctrl, Alt або Win, щоб не заважати друку; F1–F24, Pause, Scroll Lock можна й без модифікаторів. Зайняте іншою програмою поєднання не збережеться.
-  Можна також просто торкнутися Ctrl чи Shift (натиснути й відпустити без інших клавіш) — запишеться, напр., `Right Ctrl`; два дотики поспіль дають `Double Right Ctrl`. Alt і Win окремо не призначаються: Windows відкриває ними меню.
-- **Загальні** — автозапуск, мова інтерфейсу (як у Windows, українська, English) і тема (як у Windows, світла, темна). Тема змінюється одразу, ще до збереження; «як у Windows» стежить за параметром *Персоналізація → Кольори → Режим програм*.
-- **Значок мови в треї** — прапор країни як тло (або кольоровий квадрат) і свій підпис для кожної мови (до 3 символів; порожнє поле — стандартний підпис).
-- **Не працювати в програмах** — ім'я exe-файлу або «Огляд…».
+The settings window opens from the icon menu or by double-clicking the icon:
 
-Усе зберігається у файлі `%APPDATA%\RevolveSwitch\config.toml` («Відкрити як текст» у вікні налаштувань). Його можна редагувати й вручну — зміни застосовуються одразу після збереження.
+- **Hotkey** — click the field and press the combination you want. Letters, Space, Enter and the like are accepted only with Ctrl, Alt or Win so they do not get in the way of typing; F1–F24, Pause and Scroll Lock work without modifiers too. A combination taken by another program is not saved.
+  You can also just tap Ctrl or Shift (press and release with no other keys) — this records, e.g., `Right Ctrl`; two taps in a row give `Double Right Ctrl`. Alt and Win alone cannot be assigned: Windows opens menus with them.
+- **General** — autostart, interface language (same as Windows, Українська, English) and theme (same as Windows, light, dark). The theme changes right away, even before saving; "same as Windows" follows *Personalization → Colors → Choose your default app mode*.
+- **Tray language icon** — a country flag as the background (or a colored square) and a custom label for each language (up to 3 characters; an empty field means the default label).
+- **Do not work in these programs** — an exe file name or "Browse…".
+
+Everything is stored in `%APPDATA%\RevolveSwitch\config.toml` ("Open as text" in the settings window). You can also edit it by hand — changes apply as soon as the file is saved.
 
 ```toml
-convert_hotkey = "Pause"          # або "Ctrl+Shift+X", "Alt+F12", "Right Ctrl", "Double Shift"
-exclude = ["mstsc.exe"]           # програми, де RevolveSwitch нічого не робить
-flag_icons = true                 # прапор країни як тло значка мови
-language = "auto"                 # мова інтерфейсу: "auto", "uk" або "en"
-theme = "auto"                    # тема: "auto", "light" або "dark"
+convert_hotkey = "Pause"          # or "Ctrl+Shift+X", "Alt+F12", "Right Ctrl", "Double Shift"
+exclude = ["mstsc.exe"]           # programs where RevolveSwitch does nothing
+flag_icons = true                 # country flag as the language icon background
+language = "auto"                 # interface language: "auto", "uk" or "en"
+theme = "auto"                    # theme: "auto", "light" or "dark"
 
-[labels]                          # свої підписи в значку: код мови (hex) = текст
+[labels]                          # custom icon labels: language code (hex) = text
 "0409" = "EN"
 ```
 
-### Обмеження
+### Limitations
 
-- Windows не дозволяє програмі без прав адміністратора змінювати текст у вікнах, запущених від імені адміністратора (Диспетчер задач, адмін-термінал) — RevolveSwitch про це повідомить.
-- Щойно набране слово виправляється стиранням (Backspace) і повторним друком. Слово забувається після Enter, Tab, стрілок, клацання мишею, Ctrl-/Alt-/Win-поєднань і переходу в інше вікно; тоді, як і з виділеним текстом, працює копіювання через Ctrl+Insert, а вставка довгого (понад 80 символів) або багаторядкового тексту — через Shift+Insert.
-- Текст друкується по символу з короткою паузою (≈ 12 мс на символ), як у версії 1.0: деякі програми (Блокнот Windows 11) інакше гублять Backspace або підміняють символи.
-- Якщо програма сама дописує слово (автодоповнення в адресному рядку браузера, автозаміна), стирання може зачепити зайвий символ — у такому разі виділіть слово перед конвертацією.
-- Поля паролів розпізнаються лише у звичайних Win32-програмах; у браузерах слово з поля пароля теж живе в пам'яті до Enter або кліку.
+- Windows does not let a program without administrator rights change text in windows running as administrator (Task Manager, an admin terminal) — RevolveSwitch tells you about it.
+- A just-typed word is fixed by erasing it (Backspace) and typing it again. The word is forgotten after Enter, Tab, arrow keys, a mouse click, Ctrl/Alt/Win combinations and switching to another window; then, as with selected text, copying via Ctrl+Insert is used, and long (over 80 characters) or multi-line text is pasted via Shift+Insert.
+- Text is typed one character at a time with a short pause (≈ 12 ms per character), as in version 1.0: otherwise some programs (Windows 11 Notepad) lose Backspaces or replace characters.
+- If a program completes the word by itself (browser address bar autocomplete, autocorrect), erasing may hit an extra character — in that case select the word before converting.
+- Password fields are recognized only in regular Win32 programs; in browsers a word from a password field also stays in memory until Enter or a click.
 
-## Збірка
+## Building
 
-Потрібно:
+You need:
 
-1. **Visual Studio 2022+** або **Build Tools for Visual Studio** з компонентом *Desktop development with C++* (лінкер MSVC і Windows SDK).
-2. **Rust** через rustup:
+1. **Visual Studio 2022+** or **Build Tools for Visual Studio** with the *Desktop development with C++* workload (the MSVC linker and the Windows SDK).
+2. **Rust** via rustup:
 
    ```powershell
    winget install --id Rustlang.Rustup -e
    ```
 
-   Після встановлення перезапустіть термінал. Потрібна версія компілятора та компоненти задані в [`rust-toolchain.toml`](rust-toolchain.toml) і підтягнуться автоматично.
+   Restart the terminal after installing. The required compiler version and components are set in [`rust-toolchain.toml`](rust-toolchain.toml) and are installed automatically.
 
-Збірка та запуск:
+Build and run:
 
 ```powershell
-cargo run                # debug, з консоллю для журналу
-cargo build --release    # target\release\revolve-switch.exe без консолі
+cargo run                # debug, with a console for the log
+cargo build --release    # target\release\revolve-switch.exe without a console
 ```
 
-Значок програми теж малюється кодом ([`src/app_icon.rs`](src/app_icon.rs)): `build.rs` під час збірки створює `.ico` і вбудовує його в exe, тож файлів зображень у репозиторії немає.
+The program icon is drawn in code too ([`src/app_icon.rs`](src/app_icon.rs)): `build.rs` creates the `.ico` at build time and embeds it in the exe, so the repository has no image files.
 
 ### Smart App Control
 
-Якщо у Windows 11 увімкнено **Smart App Control**, він може блокувати непідписані exe, зібрані локально (і саму програму, і проміжні build-скрипти cargo). Варіанти: тестувати у Windows Sandbox / віртуальній машині або використовувати підписані релізи.
+If **Smart App Control** is on in Windows 11, it may block unsigned locally built exe files (both the program itself and cargo's intermediate build scripts). Options: test in Windows Sandbox / a virtual machine, or use signed releases.
 
-## Ліцензія
+## License
 
 [MIT](LICENSE)

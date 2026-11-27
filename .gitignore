@@ -1,0 +1,17 @@
+# Rust
+/target
+*.pdb
+
+# Стару версію на AutoIt (код, прапори-іконки, бінарник) не публікуємо:
+# лежить лише локально як довідка
+/legacy/
+
+# Особисті налаштування Claude Code і передача між сесіями
+.claude/settings.local.json
+.claude/HANDOFF.md
+.claude/hooks/
+
+# IDE
+.vs/
+.vscode/
+*.user

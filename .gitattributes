@@ -1,0 +1,4 @@
+* text=auto
+*.au3 text eol=crlf
+*.ico binary
+*.exe binary

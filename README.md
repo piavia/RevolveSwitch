@@ -76,6 +76,8 @@ cargo run                # debug, з консоллю для журналу
 cargo build --release    # target\release\revolve-switch.exe без консолі
 ```
 
+Значок програми теж малюється кодом ([`src/app_icon.rs`](src/app_icon.rs)): `build.rs` під час збірки створює `.ico` і вбудовує його в exe, тож файлів зображень у репозиторії немає.
+
 ### Smart App Control
 
 Якщо у Windows 11 увімкнено **Smart App Control**, він може блокувати непідписані exe, зібрані локально (і саму програму, і проміжні build-скрипти cargo). Варіанти: тестувати у Windows Sandbox / віртуальній машині або використовувати підписані релізи.

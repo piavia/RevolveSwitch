@@ -18,6 +18,7 @@
 | `src/clipboard.rs` | Знімок/відновлення буфера обміну |
 | `src/input.rs` | `SendInput`: поєднання клавіш, Unicode-друк |
 | `src/app.rs`, `src/tray.rs` | Приховане вікно, меню трею, значок мови (тло — колір або прапор, підпис із контуром), перечитування налаштувань |
+| `src/app_icon.rs` | Значок програми кодом (чистий Rust, без залежностей): `build.rs` підключає модуль через `#[path]`, пише `.ico` в `OUT_DIR` і вбудовує в exe. Огляд: `REVOLVE_APP_ICON_PREVIEW=<файл>.ico cargo test app_icon -- --ignored` |
 | `src/flags.rs` | Прапори країн кодом (смуги, хрести, кола) за ISO 3166 (+ тести). Огляд значків: `REVOLVE_ICON_PREVIEW=<файл>.bmp cargo test preview -- --ignored` |
 | `src/hook.rs`, `src/tracker.rs` | `WH_KEYBOARD_LL`/`WH_MOUSE_LL` на окремому потоці (callback лише шле подію в канал), потік-обробник; `tracker.rs` — чиста логіка тапів і буфера останнього слова (+ тести) |
 | `src/settings.rs` | Вікно налаштувань (Win32-елементи, запис гарячої клавіші, DPI); на час запису головне вікно знімає свою гарячу клавішу |

@@ -5,6 +5,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+// Значок програми малює build.rs; у самій програмі модуль потрібен лише для тестів.
+#[cfg(test)]
+mod app_icon;
 mod autostart;
 mod clipboard;
 mod config;

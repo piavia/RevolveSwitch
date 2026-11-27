@@ -15,13 +15,16 @@ mod convert;
 mod flags;
 mod hook;
 mod hotkey;
+mod i18n;
 mod input;
 mod keymap;
 mod layout;
 mod settings;
+mod theme;
 mod tracker;
 mod tray;
 
+use i18n::{tr, trf};
 use windows::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE};
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -43,12 +46,16 @@ fn single_instance() -> Option<HANDLE> {
 }
 
 fn main() {
+    i18n::set(config::load().0.language);
     let Some(_instance) = single_instance() else {
         // SAFETY: просте повідомлення.
         unsafe {
             MessageBoxW(
                 None,
-                w!("RevolveSwitch вже працює — його іконка в області сповіщень."),
+                &HSTRING::from(tr(
+                    "RevolveSwitch вже працює — його іконка в області сповіщень.",
+                    "RevolveSwitch is already running — its icon is in the notification area.",
+                )),
                 w!("RevolveSwitch"),
                 MB_OK | MB_ICONINFORMATION,
             );
@@ -56,7 +63,10 @@ fn main() {
         return;
     };
     if let Err(error) = app::run() {
-        let text = HSTRING::from(format!("Не вдалося запустити RevolveSwitch:\n{error}"));
+        let text = HSTRING::from(trf!(
+            "Не вдалося запустити RevolveSwitch:\n{error}",
+            "Could not start RevolveSwitch:\n{error}"
+        ));
         // SAFETY: просте повідомлення.
         unsafe {
             MessageBoxW(None, &text, w!("RevolveSwitch"), MB_OK | MB_ICONERROR);

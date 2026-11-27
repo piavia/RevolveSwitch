@@ -1,5 +1,6 @@
 //! Налаштування: `%APPDATA%\RevolveSwitch\config.toml`.
 
+use crate::i18n::tr;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -13,6 +14,55 @@ pub struct Config {
     pub labels: BTreeMap<String, String>,
     /// Прапор країни як тло значка мови в треї (інакше — кольоровий квадрат).
     pub flag_icons: bool,
+    /// Мова інтерфейсу.
+    pub language: Language,
+    /// Тема вікна налаштувань і меню трею.
+    pub theme: Theme,
+}
+
+/// Мова інтерфейсу: як у Windows (українська, якщо Windows українською, інакше
+/// англійська) або задана явно.
+#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Language {
+    #[default]
+    Auto,
+    Uk,
+    En,
+}
+
+impl Language {
+    pub const ALL: [Language; 3] = [Language::Auto, Language::Uk, Language::En];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Language::Auto => "auto",
+            Language::Uk => "uk",
+            Language::En => "en",
+        }
+    }
+}
+
+/// Тема: як у Windows (параметр «Режим програм»), світла або темна.
+#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    Auto,
+    Light,
+    Dark,
+}
+
+impl Theme {
+    pub const ALL: [Theme; 3] = [Theme::Auto, Theme::Light, Theme::Dark];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Theme::Auto => "auto",
+            Theme::Light => "light",
+            Theme::Dark => "dark",
+        }
+    }
 }
 
 impl Default for Config {
@@ -22,6 +72,8 @@ impl Default for Config {
             exclude: Vec::new(),
             labels: BTreeMap::new(),
             flag_icons: true,
+            language: Language::Auto,
+            theme: Theme::Auto,
         }
     }
 }
@@ -71,21 +123,67 @@ fn quote(text: &str) -> String {
     toml::Value::String(text.to_owned()).to_string()
 }
 
-/// Текст файлу налаштувань з поясненнями.
+/// Текст файлу налаштувань з поясненнями (мовою інтерфейсу).
 pub fn render(cfg: &Config) -> String {
-    let mut lines = vec![
-        "# Налаштування RevolveSwitch.".to_owned(),
-        "# Зручніше змінювати їх у вікні «Налаштування» (меню значка в треї).".into(),
-        "# Після збереження файлу зміни застосовуються автоматично.".into(),
+    let mut lines: Vec<String> = vec![
+        tr("# Налаштування RevolveSwitch.", "# RevolveSwitch settings.").into(),
+        tr(
+            "# Зручніше змінювати їх у вікні «Налаштування» (меню значка в треї).",
+            "# It is easier to change them in the Settings window (tray icon menu).",
+        )
+        .into(),
+        tr(
+            "# Після збереження файлу зміни застосовуються автоматично.",
+            "# Changes are applied automatically once the file is saved.",
+        )
+        .into(),
         String::new(),
-        "# Гаряча клавіша: конвертує виділений текст в іншу розкладку,".into(),
-        "# а якщо нічого не виділено — останнє слово перед курсором.".into(),
-        r#"# Приклади: "Pause", "Ctrl+Shift+X", "Alt+F12", "Win+Shift+Z""#.into(),
-        "# Тап модифікатора (натиснути й відпустити без інших клавіш):".into(),
-        r#"# "Right Ctrl", "Left Shift", "Ctrl", а двічі поспіль — "Double Shift""#.into(),
+        tr(
+            "# Гаряча клавіша: конвертує виділений текст в іншу розкладку,",
+            "# Hotkey: converts the selected text to another layout,",
+        )
+        .into(),
+        tr(
+            "# а якщо нічого не виділено — останнє слово перед курсором.",
+            "# or the last word before the cursor if nothing is selected.",
+        )
+        .into(),
+        tr(
+            r#"# Приклади: "Pause", "Ctrl+Shift+X", "Alt+F12", "Win+Shift+Z""#,
+            r#"# Examples: "Pause", "Ctrl+Shift+X", "Alt+F12", "Win+Shift+Z""#,
+        )
+        .into(),
+        tr(
+            "# Тап модифікатора (натиснути й відпустити без інших клавіш):",
+            "# Modifier tap (press and release with no other keys):",
+        )
+        .into(),
+        tr(
+            r#"# "Right Ctrl", "Left Shift", "Ctrl", а двічі поспіль — "Double Shift""#,
+            r#"# "Right Ctrl", "Left Shift", "Ctrl", or twice in a row — "Double Shift""#,
+        )
+        .into(),
         format!("convert_hotkey = {}", quote(&cfg.convert_hotkey)),
         String::new(),
-        "# Програми, у яких RevolveSwitch нічого не робить (ім'я exe-файлу)".into(),
+        tr(
+            "# Мова інтерфейсу: \"auto\" (як у Windows), \"uk\" або \"en\"",
+            "# Interface language: \"auto\" (same as Windows), \"uk\" or \"en\"",
+        )
+        .into(),
+        format!("language = {}", quote(cfg.language.key())),
+        String::new(),
+        tr(
+            "# Тема: \"auto\" (як у Windows), \"light\" або \"dark\"",
+            "# Theme: \"auto\" (same as Windows), \"light\" or \"dark\"",
+        )
+        .into(),
+        format!("theme = {}", quote(cfg.theme.key())),
+        String::new(),
+        tr(
+            "# Програми, у яких RevolveSwitch нічого не робить (ім'я exe-файлу)",
+            "# Programs where RevolveSwitch does nothing (exe file name)",
+        )
+        .into(),
     ];
     if cfg.exclude.is_empty() {
         lines.push(r#"# exclude = ["mstsc.exe", "game.exe"]"#.into());
@@ -93,10 +191,22 @@ pub fn render(cfg: &Config) -> String {
     let exclude: Vec<String> = cfg.exclude.iter().map(|e| quote(e)).collect();
     lines.push(format!("exclude = [{}]", exclude.join(", ")));
     lines.push(String::new());
-    lines.push("# Прапор країни як тло значка мови в треї (false — кольоровий квадрат)".into());
+    lines.push(
+        tr(
+            "# Прапор країни як тло значка мови в треї (false — кольоровий квадрат)",
+            "# Country flag as the tray language icon background (false — colored square)",
+        )
+        .into(),
+    );
     lines.push(format!("flag_icons = {}", cfg.flag_icons));
     lines.push(String::new());
-    lines.push("# Підписи розкладок в іконці трею: код мови (LANGID, hex) = текст".into());
+    lines.push(
+        tr(
+            "# Підписи розкладок в іконці трею: код мови (LANGID, hex) = текст",
+            "# Layout labels in the tray icon: language code (LANGID, hex) = text",
+        )
+        .into(),
+    );
     lines.push("[labels]".into());
     if cfg.labels.is_empty() {
         lines.push(r#"# "0409" = "EN""#.into());
@@ -159,7 +269,22 @@ mod tests {
         cfg.set_label(0x0409, Some("EN'"));
         assert_eq!(Config::parse(&render(&cfg)).unwrap(), cfg);
         cfg.flag_icons = false;
+        cfg.language = Language::En;
+        cfg.theme = Theme::Dark;
         assert_eq!(Config::parse(&render(&cfg)).unwrap(), cfg);
+    }
+
+    #[test]
+    fn language_and_theme() {
+        let cfg = Config::parse(
+            r#"language = "uk"
+theme = "light""#,
+        )
+        .unwrap();
+        assert_eq!(cfg.language, Language::Uk);
+        assert_eq!(cfg.theme, Theme::Light);
+        assert!(Config::parse(r#"theme = "blue""#).is_err());
+        assert_eq!(Config::default().language, Language::Auto);
     }
 
     #[test]

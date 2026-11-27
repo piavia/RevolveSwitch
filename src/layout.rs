@@ -1,14 +1,15 @@
 //! Розкладки клавіатури: список встановлених, визначення розкладки активного
 //! вікна та її перемикання.
 
+use crate::i18n;
 use crate::input;
 use crate::keymap::{self, KeyMap};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, WPARAM};
 use windows::Win32::Globalization::{
-    GetLocaleInfoEx, LCIDToLocaleName, LOCALE_SISO639LANGNAME, LOCALE_SISO3166CTRYNAME,
-    LOCALE_SLOCALIZEDDISPLAYNAME,
+    GetLocaleInfoEx, LCIDToLocaleName, LOCALE_SENGLISHDISPLAYNAME, LOCALE_SISO639LANGNAME,
+    LOCALE_SISO3166CTRYNAME, LOCALE_SLOCALIZEDDISPLAYNAME,
 };
 use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
@@ -89,9 +90,14 @@ pub fn region(lang: u16) -> Option<String> {
     locale_info(lang, LOCALE_SISO3166CTRYNAME)
 }
 
-/// Назва мови для підказки: «Українська (Україна)».
+/// Назва мови для підказки: «Українська (Україна)» мовою Windows, а для
+/// англійського інтерфейсу — «Ukrainian (Ukraine)».
 pub fn display_name(lang: u16) -> String {
-    locale_info(lang, LOCALE_SLOCALIZEDDISPLAYNAME).unwrap_or_else(|| format!("{lang:04X}"))
+    let kind = match i18n::current() {
+        i18n::Lang::Uk => LOCALE_SLOCALIZEDDISPLAYNAME,
+        i18n::Lang::En => LOCALE_SENGLISHDISPLAYNAME,
+    };
+    locale_info(lang, kind).unwrap_or_else(|| format!("{lang:04X}"))
 }
 
 /// Активне вікно і потік, якому належить фокус вводу.

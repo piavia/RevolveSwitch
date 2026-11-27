@@ -10,6 +10,7 @@
 use crate::clipboard::{self, Snapshot};
 use crate::config::Config;
 use crate::hook::Hook;
+use crate::i18n::tr;
 use crate::input;
 use crate::keymap::{self, KeyMap};
 use crate::layout::{self, Foreground, Layout};
@@ -176,16 +177,28 @@ fn convert(owner: HWND, config: &Mutex<Config>, hook: Option<&Hook>) -> Option<U
     }
     if layout::is_elevated_over_us(fg.pid) {
         return Some(warning(
-            "Вікно запущене від імені адміністратора",
-            "Windows не дозволяє змінювати в ньому текст програмі без прав адміністратора.",
+            tr(
+                "Вікно запущене від імені адміністратора",
+                "The window runs as administrator",
+            ),
+            tr(
+                "Windows не дозволяє змінювати в ньому текст програмі без прав адміністратора.",
+                "Windows does not let a program without administrator rights change text in it.",
+            ),
         ));
     }
 
     let layouts = layout::load_all();
     if layouts.len() < 2 {
         return Some(warning(
-            "Потрібно щонайменше дві розкладки",
-            "Додайте мову: Параметри → Час і мова → Мова та регіон.",
+            tr(
+                "Потрібно щонайменше дві розкладки",
+                "At least two keyboard layouts are needed",
+            ),
+            tr(
+                "Додайте мову: Параметри → Час і мова → Мова та регіон.",
+                "Add a language: Settings → Time & language → Language & region.",
+            ),
         ));
     }
 

@@ -7,8 +7,10 @@ use crate::convert::{UiEvent, Worker};
 use crate::flags;
 use crate::hook::Hook;
 use crate::hotkey::{self, Binding};
+use crate::i18n::{self, tr, trf};
 use crate::layout;
 use crate::settings;
+use crate::theme;
 use crate::tray::{self, Tray};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -123,10 +125,11 @@ impl App {
     }
 
     fn tooltip(&self, lang: u16) -> String {
-        format!(
-            "RevolveSwitch — {}\nКонвертація: {}",
-            layout::display_name(lang),
-            self.hotkey_text()
+        let name = layout::display_name(lang);
+        let hotkey = self.hotkey_text();
+        trf!(
+            "RevolveSwitch — {name}\nКонвертація: {hotkey}",
+            "RevolveSwitch — {name}\nConvert: {hotkey}"
         )
     }
 
@@ -181,8 +184,8 @@ impl App {
         let text = self.hotkey_text();
         let binding = hotkey::parse(&text).map_err(|e| {
             (
-                "Неправильна гаряча клавіша".to_owned(),
-                format!("«{text}»: {e}"),
+                tr("Неправильна гаряча клавіша", "Invalid hotkey").to_owned(),
+                trf!("«{text}»: {e}", "“{text}”: {e}"),
             )
         })?;
         self.set_hook_binding(Some(binding));
@@ -191,10 +194,17 @@ impl App {
             Binding::Tap(_) if self.keyboard.is_some() => return Ok(()),
             Binding::Tap(_) => {
                 return Err((
-                    format!("Гаряча клавіша «{text}» недоступна"),
-                    "Не вдалося встановити хук клавіатури, тому одиночні Ctrl і Shift \
-                     не працюють. Оберіть поєднання клавіш у налаштуваннях."
-                        .to_owned(),
+                    trf!(
+                        "Гаряча клавіша «{text}» недоступна",
+                        "Hotkey “{text}” is unavailable"
+                    ),
+                    tr(
+                        "Не вдалося встановити хук клавіатури, тому одиночні Ctrl і Shift \
+                         не працюють. Оберіть поєднання клавіш у налаштуваннях.",
+                        "The keyboard hook could not be installed, so single Ctrl and Shift \
+                         taps do not work. Choose a key combination in Settings.",
+                    )
+                    .to_owned(),
                 ));
             }
         };
@@ -209,8 +219,15 @@ impl App {
         };
         if result.is_err() {
             return Err((
-                format!("Гаряча клавіша «{text}» зайнята"),
-                "Її вже використовує інша програма. Оберіть іншу в налаштуваннях.".to_owned(),
+                trf!(
+                    "Гаряча клавіша «{text}» зайнята",
+                    "Hotkey “{text}” is taken"
+                ),
+                tr(
+                    "Її вже використовує інша програма. Оберіть іншу в налаштуваннях.",
+                    "Another program already uses it. Choose a different one in Settings.",
+                )
+                .to_owned(),
             ));
         }
         self.hotkey_registered = true;
@@ -242,9 +259,14 @@ impl App {
         self.config_modified = modified;
         let (new_config, error) = config::load();
         if let Some(error) = error {
-            self.tray.notify("Помилка в налаштуваннях", &error, true);
+            self.tray.notify(
+                tr("Помилка в налаштуваннях", "Error in settings"),
+                &error,
+                true,
+            );
             return;
         }
+        i18n::set(new_config.language);
         if let Ok(mut current) = self.config.lock() {
             *current = new_config;
         }
@@ -286,14 +308,20 @@ impl Drop for App {
 }
 
 fn show_about(hwnd: HWND, hotkey: &str) {
-    let text = HSTRING::from(format!(
-        "RevolveSwitch {}\n\
+    let version = env!("CARGO_PKG_VERSION");
+    let path = config::path();
+    let path = path.display();
+    let text = HSTRING::from(trf!(
+        "RevolveSwitch {version}\n\
          Швидке перемикання та виправлення розкладки клавіатури.\n\n\
          Конвертація: {hotkey}\n\
-         Налаштування: {}\n\n\
+         Налаштування: {path}\n\n\
          © 2016–2026 Piasecki V.B. Ліцензія MIT.",
-        env!("CARGO_PKG_VERSION"),
-        config::path().display()
+        "RevolveSwitch {version}\n\
+         Fast keyboard layout switching and wrong-layout text fixing.\n\n\
+         Convert: {hotkey}\n\
+         Settings: {path}\n\n\
+         © 2016–2026 Piasecki V.B. MIT License."
     ));
     // SAFETY: модальне вікно поза `with_app`.
     unsafe {
@@ -309,15 +337,22 @@ fn show_about(hwnd: HWND, hotkey: &str) {
 fn show_menu(hwnd: HWND) {
     let autostart_on = autostart::is_enabled();
     let hotkey = with_app(|app| app.hotkey_text()).unwrap_or_default();
+    let theme = with_app(|app| app.config.lock().map(|c| c.theme).unwrap_or_default());
+    theme::set_menu_theme(theme::is_dark(theme.unwrap_or_default()));
     // SAFETY: меню створюється й знищується тут; TrackPopupMenu — поза `with_app`.
     let command = unsafe {
         let Ok(menu) = CreatePopupMenu() else {
             return;
         };
-        let info = HSTRING::from(format!("Конвертація: {hotkey}"));
+        let info = HSTRING::from(trf!("Конвертація: {hotkey}", "Convert: {hotkey}"));
         let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, &info);
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        let _ = AppendMenuW(menu, MF_STRING, CMD_SETTINGS, w!("Налаштування…"));
+        let _ = AppendMenuW(
+            menu,
+            MF_STRING,
+            CMD_SETTINGS,
+            &HSTRING::from(tr("Налаштування…", "Settings…")),
+        );
         let autostart_flags = if autostart_on {
             MF_STRING | MF_CHECKED
         } else {
@@ -327,11 +362,21 @@ fn show_menu(hwnd: HWND) {
             menu,
             autostart_flags,
             CMD_AUTOSTART,
-            w!("Запускати разом з Windows"),
+            &HSTRING::from(tr("Запускати разом з Windows", "Start with Windows")),
         );
-        let _ = AppendMenuW(menu, MF_STRING, CMD_ABOUT, w!("Про програму"));
+        let _ = AppendMenuW(
+            menu,
+            MF_STRING,
+            CMD_ABOUT,
+            &HSTRING::from(tr("Про програму", "About")),
+        );
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        let _ = AppendMenuW(menu, MF_STRING, CMD_EXIT, w!("Вихід"));
+        let _ = AppendMenuW(
+            menu,
+            MF_STRING,
+            CMD_EXIT,
+            &HSTRING::from(tr("Вихід", "Exit")),
+        );
 
         let mut point = POINT::default();
         let _ = GetCursorPos(&mut point);
@@ -357,8 +402,11 @@ fn show_menu(hwnd: HWND) {
             if !autostart::set(!autostart_on) {
                 with_app(|app| {
                     app.tray.notify(
-                        "Не вдалося змінити автозапуск",
-                        "Немає доступу до реєстру.",
+                        tr(
+                            "Не вдалося змінити автозапуск",
+                            "Could not change autostart",
+                        ),
+                        tr("Немає доступу до реєстру.", "No access to the registry."),
                         true,
                     )
                 });
@@ -490,6 +538,7 @@ pub fn run() -> windows::core::Result<()> {
         );
 
         let (loaded, config_error) = config::load();
+        i18n::set(loaded.language);
         let config = Arc::new(Mutex::new(loaded));
         let (events_tx, events) = mpsc::channel();
         let (keyboard, hook_error) = match Hook::start(hwnd, WM_HOOK_TAP) {
@@ -530,16 +579,28 @@ pub fn run() -> windows::core::Result<()> {
             app.add_tray();
             app.apply_hotkey();
             if let Some(error) = config_error {
-                app.tray.notify("Помилка в налаштуваннях", &error, true);
+                app.tray.notify(
+                    tr("Помилка в налаштуваннях", "Error in settings"),
+                    &error,
+                    true,
+                );
             }
             if let Some(error) = hook_error {
                 app.tray.notify(
-                    "Хук клавіатури недоступний",
-                    &format!("{error}. Конвертація працюватиме через копіювання тексту."),
+                    tr("Хук клавіатури недоступний", "Keyboard hook unavailable"),
+                    &trf!(
+                        "{error}. Конвертація працюватиме через копіювання тексту.",
+                        "{error}. Conversion will work by copying the text."
+                    ),
                     true,
                 );
             }
         });
+
+        // Debug-лише: одразу відкрити налаштування (для огляду вікна без кліку в треї).
+        if cfg!(debug_assertions) && std::env::var_os("REVOLVE_OPEN_SETTINGS").is_some() {
+            settings::open(hwnd);
+        }
 
         SetTimer(Some(hwnd), TIMER_LAYOUT, 150, None);
         SetTimer(Some(hwnd), TIMER_CONFIG, 1000, None);

@@ -9,6 +9,7 @@
 //! Набране не записується на диск і не покидає процес.
 
 use crate::hotkey::Binding;
+use crate::i18n::tr;
 use crate::input::INJECTED_MARK;
 use crate::keymap::Stroke;
 use crate::layout;
@@ -88,7 +89,7 @@ impl Hook {
         let (events, rx) = mpsc::channel();
         EVENTS
             .set(events.clone())
-            .map_err(|_| "хук уже запущено".to_owned())?;
+            .map_err(|_| tr("хук уже запущено", "the hook is already running").to_owned())?;
 
         let main_raw = main.0 as isize;
         std::thread::Builder::new()
@@ -103,7 +104,7 @@ impl Hook {
             .map_err(|e| e.to_string())?;
         let thread = ready
             .recv()
-            .map_err(|_| "потік хука завершився".to_owned())??;
+            .map_err(|_| tr("потік хука завершився", "the hook thread has exited").to_owned())??;
         Ok(Hook { events, thread })
     }
 

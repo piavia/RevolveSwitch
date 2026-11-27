@@ -4,6 +4,7 @@
 //! Поєднання реєструються через `RegisterHotKey`, а тапи модифікаторів (натиснути й
 //! відпустити Ctrl чи Shift без інших клавіш) розпізнає хук клавіатури (`tracker.rs`).
 
+use crate::i18n::{tr, trf};
 use std::fmt;
 
 pub const MOD_ALT: u32 = 0x1;
@@ -125,20 +126,26 @@ pub enum HotkeyError {
 impl fmt::Display for HotkeyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            HotkeyError::Empty => write!(f, "гаряча клавіша не задана"),
-            HotkeyError::NoKey => write!(f, "після модифікаторів має бути клавіша"),
-            HotkeyError::UnknownKey(k) => write!(f, "невідома клавіша «{k}»"),
-            HotkeyError::ModifierOnly => write!(
-                f,
-                "Alt і Win окремо призначити не можна (Windows відкриває ними меню) — оберіть Ctrl, Shift або поєднання, напр. Alt+F12"
-            ),
-            HotkeyError::NotTappable(k) => {
-                write!(f, "двічі натискати можна лише Ctrl або Shift, а не «{k}»")
+            HotkeyError::Empty => f.write_str(tr("гаряча клавіша не задана", "no hotkey set")),
+            HotkeyError::NoKey => f.write_str(tr(
+                "після модифікаторів має бути клавіша",
+                "a key must follow the modifiers",
+            )),
+            HotkeyError::UnknownKey(k) => {
+                f.write_str(&trf!("невідома клавіша «{k}»", "unknown key “{k}”"))
             }
-            HotkeyError::NeedsModifier(k) => write!(
-                f,
-                "«{k}» без Ctrl, Alt або Win заважатиме друкувати — додайте модифікатор"
-            ),
+            HotkeyError::ModifierOnly => f.write_str(tr(
+                "Alt і Win окремо призначити не можна (Windows відкриває ними меню) — оберіть Ctrl, Shift або поєднання, напр. Alt+F12",
+                "Alt and Win alone cannot be used (Windows opens menus with them) — choose Ctrl, Shift or a combination, e.g. Alt+F12",
+            )),
+            HotkeyError::NotTappable(k) => f.write_str(&trf!(
+                "двічі натискати можна лише Ctrl або Shift, а не «{k}»",
+                "only Ctrl or Shift can be double-tapped, not “{k}”"
+            )),
+            HotkeyError::NeedsModifier(k) => f.write_str(&trf!(
+                "«{k}» без Ctrl, Alt або Win заважатиме друкувати — додайте модифікатор",
+                "“{k}” without Ctrl, Alt or Win would get in the way of typing — add a modifier"
+            )),
         }
     }
 }

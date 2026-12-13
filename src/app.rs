@@ -399,14 +399,14 @@ fn show_menu(hwnd: HWND) {
     match command {
         CMD_SETTINGS => settings::open(hwnd),
         CMD_AUTOSTART => {
-            if !autostart::set(!autostart_on) {
+            if let Err(error) = autostart::set(!autostart_on) {
                 with_app(|app| {
                     app.tray.notify(
                         tr(
                             "Не вдалося змінити автозапуск",
                             "Could not change autostart",
                         ),
-                        tr("Немає доступу до реєстру.", "No access to the registry."),
+                        error.message(),
                         true,
                     )
                 });

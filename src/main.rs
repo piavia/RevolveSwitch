@@ -19,6 +19,7 @@ mod i18n;
 mod input;
 mod keymap;
 mod layout;
+mod package;
 mod settings;
 mod theme;
 mod tracker;

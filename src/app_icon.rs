@@ -177,6 +177,65 @@ fn dib(size: u32) -> Vec<u8> {
     out
 }
 
+/// PNG (RGBA, блоки deflate без стиснення) — логотипи пакета Store.
+#[cfg(test)]
+fn png(size: u32) -> Vec<u8> {
+    // Кожен рядок починається з байта фільтра (0 — без фільтра).
+    let mut raw = Vec::new();
+    for row in render(size).chunks(size as usize) {
+        raw.push(0);
+        for px in row {
+            let [a, r, g, b] = px.to_be_bytes();
+            raw.extend_from_slice(&[r, g, b, a]);
+        }
+    }
+    let mut zlib = vec![0x78, 0x01];
+    let blocks = raw.chunks(0xFFFF);
+    let last = blocks.len() - 1;
+    for (i, block) in blocks.enumerate() {
+        let len = block.len() as u16;
+        zlib.push(u8::from(i == last));
+        zlib.extend_from_slice(&len.to_le_bytes());
+        zlib.extend_from_slice(&(!len).to_le_bytes());
+        zlib.extend_from_slice(block);
+    }
+    zlib.extend_from_slice(&adler32(&raw).to_be_bytes());
+
+    let mut header = Vec::new();
+    header.extend_from_slice(&size.to_be_bytes());
+    header.extend_from_slice(&size.to_be_bytes());
+    header.extend_from_slice(&[8, 6, 0, 0, 0]); // 8 біт, RGBA
+
+    let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
+    for (kind, data) in [(b"IHDR", header), (b"IDAT", zlib), (b"IEND", Vec::new())] {
+        out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+        let start = out.len();
+        out.extend_from_slice(kind);
+        out.extend_from_slice(&data);
+        let crc = crc32(&out[start..]);
+        out.extend_from_slice(&crc.to_be_bytes());
+    }
+    out
+}
+
+#[cfg(test)]
+fn crc32(data: &[u8]) -> u32 {
+    !data.iter().fold(!0u32, |crc, &byte| {
+        (0..8).fold(crc ^ u32::from(byte), |c, _| {
+            (c >> 1) ^ (0xEDB8_8320 & (c & 1).wrapping_neg())
+        })
+    })
+}
+
+#[cfg(test)]
+fn adler32(data: &[u8]) -> u32 {
+    let (a, b) = data.iter().fold((1u32, 0u32), |(a, b), &byte| {
+        let a = (a + u32::from(byte)) % 65521;
+        (a, (b + a) % 65521)
+    });
+    b << 16 | a
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -235,6 +294,41 @@ mod tests {
             expected += len;
         }
         assert_eq!(expected, data.len());
+    }
+
+    #[test]
+    fn png_checksums() {
+        assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+        assert_eq!(adler32(b"Wikipedia"), 0x11E6_0398);
+        let data = png(16);
+        assert!(data.starts_with(b"\x89PNG"));
+        assert!(data.ends_with(&[0xAE, 0x42, 0x60, 0x82])); // CRC порожнього IEND
+    }
+
+    /// Логотипи пакета Store (викликає `packaging/build-msix.ps1`).
+    #[test]
+    #[ignore]
+    fn msix_assets() {
+        let Some(dir) = std::env::var_os("REVOLVE_MSIX_ASSETS") else {
+            return;
+        };
+        let dir = std::path::PathBuf::from(dir);
+        let write = |name: String, size: u32| std::fs::write(dir.join(name), png(size)).unwrap();
+        for (name, size) in [
+            ("StoreLogo", 50),
+            ("Square44x44Logo", 44),
+            ("Square150x150Logo", 150),
+        ] {
+            write(format!("{name}.scale-100.png"), size);
+            write(format!("{name}.scale-200.png"), size * 2);
+        }
+        // Панель задач і «Пуск»: значок без підкладки.
+        for size in [16, 24, 32, 48, 256] {
+            write(
+                format!("Square44x44Logo.targetsize-{size}_altform-unplated.png"),
+                size,
+            );
+        }
     }
 
     /// Огляд: `REVOLVE_APP_ICON_PREVIEW=шлях.ico cargo test app_icon -- --ignored`.

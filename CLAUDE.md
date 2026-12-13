@@ -6,6 +6,7 @@
 
 - Якщо `cargo` не знайдено в bash: `export PATH="$HOME/.cargo/bin:$PATH"`.
 - `cargo build`, `cargo run` (debug з консоллю), `cargo build --release` — спершу закрий запущений `revolve-switch.exe`, інакше файл заблоковано.
+- `.\packaging\build-msix.ps1` — пакет MSIX для Store (`-Register` — встановити локально, потрібен режим розробника). Поведінка пакета відрізняється від exe (`src/package.rs`: автозапуск, місце налаштувань).
 - Перед завершенням змін: `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 
 ## Архітектура
@@ -25,6 +26,7 @@
 | `src/i18n.rs` | Мова інтерфейсу uk/en: рядки парами на місці — `tr("…", "…")`, `trf!("…{x}", "…{x}")`; «auto» — за мовою Windows |
 | `src/theme.rs` | Світла/темна тема: заголовок (DWM), меню трею (uxtheme #135/#136), кольори, `SetWindowTheme` |
 | `src/config.rs`, `src/hotkey.rs` | `%APPDATA%\RevolveSwitch\config.toml`, розбір гарячих клавіш |
+| `src/package.rs`, `src/autostart.rs` | Чи запущено з пакета MSIX; автозапуск — `HKCU\…\Run` або `StartupTask` з `packaging/AppxManifest.xml` |
 
 ## Правила
 

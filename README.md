@@ -23,7 +23,7 @@ Fast keyboard layout switcher and wrong-layout text fixer for Windows 11 (`ghbds
 - [x] A just-typed word is converted without copying and without touching the clipboard
 - [ ] Signed releases
 
-No DLL injection, no network. The keyboard hook remembers only the last typed word, and only in memory: keystrokes are never written to disk, and nothing is remembered in password fields. Exe ≈ 0.5 MB, ≈ 11 MB of memory.
+No DLL injection, no network. The keyboard hook remembers only the last typed word, and only in memory: keystrokes are never written to disk, and nothing is remembered in password fields. Exe ≈ 0.8 MB, ≈ 11 MB of memory. Details: [privacy policy](PRIVACY.md).
 
 ## Usage
 
@@ -41,7 +41,7 @@ The settings window opens from the icon menu or by double-clicking the icon:
 - **Tray language icon** — a country flag as the background (or a colored square) and a custom label for each language (up to 3 characters; an empty field means the default label).
 - **Do not work in these programs** — an exe file name or "Browse…".
 
-Everything is stored in `%APPDATA%\RevolveSwitch\config.toml` ("Open as text" in the settings window). You can also edit it by hand — changes apply as soon as the file is saved.
+Everything is stored in `%APPDATA%\RevolveSwitch\config.toml` ("Open as text" in the settings window). You can also edit it by hand — changes apply as soon as the file is saved. The Store package keeps the file in its own folder under `%LOCALAPPDATA%\Packages` and copies your existing settings on the first run.
 
 ```toml
 convert_hotkey = "Pause"          # or "Ctrl+Shift+X", "Alt+F12", "Right Ctrl", "Double Shift"
@@ -83,6 +83,15 @@ cargo build --release    # target\release\revolve-switch.exe without a console
 ```
 
 The program icon is drawn in code too ([`src/app_icon.rs`](src/app_icon.rs)): `build.rs` creates the `.ico` at build time and embeds it in the exe, so the repository has no image files.
+
+### Microsoft Store package
+
+The script builds an unsigned MSIX package in `target\msix` (the Store signs it itself). The identity values come from Partner Center; texts for the submission forms are in [`packaging/store-listing.md`](packaging/store-listing.md).
+
+```powershell
+.\packaging\build-msix.ps1             # the package for the Store
+.\packaging\build-msix.ps1 -Register   # install the unpacked package (Developer Mode required)
+```
 
 ### Smart App Control
 

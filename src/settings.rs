@@ -268,7 +268,7 @@ struct Settings {
 enum SaveResult {
     Saved {
         written: bool,
-        autostart_failed: bool,
+        autostart_error: Option<autostart::Error>,
     },
     HotkeyBusy,
     Failed(String),
@@ -1165,10 +1165,12 @@ impl Settings {
         }
 
         let wanted = send(self.autostart, BM_GETCHECK, 0, 0) == BST_CHECKED.0 as isize;
-        let autostart_failed = wanted != autostart::is_enabled() && !autostart::set(wanted);
+        let autostart_error = (wanted != autostart::is_enabled())
+            .then(|| autostart::set(wanted).err())
+            .flatten();
         SaveResult::Saved {
             written,
-            autostart_failed,
+            autostart_error,
         }
     }
 }
@@ -1403,21 +1405,18 @@ fn on_command(hwnd: HWND, id: i32, code: u32) {
             match result {
                 SaveResult::Saved {
                     written,
-                    autostart_failed,
+                    autostart_error,
                 } => {
                     let main = with_settings(|s| s.main).unwrap_or_default();
                     if written {
                         send(main, WM_CONFIG_SAVED, 0, 0);
                     }
-                    if autostart_failed {
+                    if let Some(error) = autostart_error {
                         // SAFETY: модальне повідомлення поза `with_settings`.
                         unsafe {
                             MessageBoxW(
                                 Some(hwnd),
-                                &HSTRING::from(tr(
-                                    "Не вдалося змінити автозапуск: немає доступу до реєстру.",
-                                    "Could not change autostart: no access to the registry.",
-                                )),
+                                &HSTRING::from(error.message()),
                                 w!("RevolveSwitch"),
                                 MB_OK | MB_ICONWARNING,
                             );

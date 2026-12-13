@@ -1,4 +1,5 @@
-//! Налаштування: `%APPDATA%\RevolveSwitch\config.toml`.
+//! Налаштування: `%APPDATA%\RevolveSwitch\config.toml`, у пакеті зі Store —
+//! `%LOCALAPPDATA%\Packages\<сімейство>\LocalState\config.toml`.
 
 use crate::i18n::tr;
 use serde::Deserialize;
@@ -107,11 +108,28 @@ impl Config {
     }
 }
 
-pub fn path() -> PathBuf {
-    let base = std::env::var_os("APPDATA")
+fn folder(variable: &str) -> PathBuf {
+    std::env::var_os(variable)
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."));
-    base.join("RevolveSwitch").join("config.toml")
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Файл звичайної (не з пакета) версії.
+fn roaming_path() -> PathBuf {
+    folder("APPDATA").join("RevolveSwitch").join("config.toml")
+}
+
+pub fn path() -> PathBuf {
+    // Нові файли, які пакет пише в `%APPDATA%`, Windows ховає в приватну папку:
+    // Блокнот («Відкрити як текст») їх там не знайшов би. `LocalState` видно всім.
+    match crate::package::family_name() {
+        Some(family) => folder("LOCALAPPDATA")
+            .join("Packages")
+            .join(family)
+            .join("LocalState")
+            .join("config.toml"),
+        None => roaming_path(),
+    }
 }
 
 pub fn modified() -> Option<SystemTime> {
@@ -227,7 +245,8 @@ pub fn save(cfg: &Config) -> std::io::Result<()> {
     std::fs::write(path, render(cfg))
 }
 
-/// Читає налаштування; якщо файлу немає — створює його зі стандартними значеннями.
+/// Читає налаштування; якщо файлу немає — створює його зі стандартними значеннями
+/// (пакет зі Store спершу переносить файл звичайної версії, якщо він є).
 /// Повертає налаштування та текст помилки, якщо файл не вдалося розібрати.
 pub fn load() -> (Config, Option<String>) {
     let path = path();
@@ -239,6 +258,15 @@ pub fn load() -> (Config, Option<String>) {
         Err(_) => {
             if let Some(dir) = path.parent() {
                 let _ = std::fs::create_dir_all(dir);
+            }
+            let old = crate::package::family_name()
+                .and_then(|_| std::fs::read_to_string(roaming_path()).ok());
+            if let Some(text) = old {
+                let _ = std::fs::write(&path, &text);
+                return match Config::parse(&text) {
+                    Ok(cfg) => (cfg, None),
+                    Err(e) => (Config::default(), Some(e)),
+                };
             }
             let _ = std::fs::write(&path, render(&Config::default()));
             (Config::default(), None)

@@ -6,6 +6,10 @@ Fast keyboard layout switcher and wrong-layout text fixer for Windows 11 (`ghbds
 
 > **Status:** alpha (2.0, rewritten from AutoIt in Rust). The old version 1.0 was written in AutoIt.
 
+## Install
+
+[**Get it from the Microsoft Store**](https://apps.microsoft.com/detail/9N8HWSW21TJ6) — the package is signed by Microsoft, so there are no SmartScreen warnings, and it updates automatically. Or build it yourself (see Building below).
+
 ## Features
 
 - [x] Converts the selected text to another layout with a hotkey (**Pause** by default)
@@ -21,7 +25,8 @@ Fast keyboard layout switcher and wrong-layout text fixer for Windows 11 (`ghbds
 - [x] Light and dark theme for the settings window and the tray menu (same as Windows by default)
 - [x] Single-key hotkeys: a tap of Ctrl or Shift (e.g. **Right Ctrl**) or a double tap (**Double Shift**)
 - [x] A just-typed word is converted without copying and without touching the clipboard
-- [ ] Signed releases
+- [x] Signed package in the Microsoft Store
+- [ ] Signed exe releases on GitHub
 
 No DLL injection, no network. The keyboard hook remembers only the last typed word, and only in memory: keystrokes are never written to disk, and nothing is remembered in password fields. Exe ≈ 0.8 MB, ≈ 11 MB of memory. Details: [privacy policy](PRIVACY.md).
 
